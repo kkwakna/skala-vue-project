@@ -1,4 +1,5 @@
-# vue_proj
+# skala-vue-project
+[Front-framework: Vue.js] 프로젝트 저장소
 
 This template should help get you started developing with Vue 3 in Vite.
 
