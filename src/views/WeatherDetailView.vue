@@ -3,6 +3,9 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import BaseDashboardCard from '@/components/common/BaseDashboardCard.vue'
 import { fetchCurrentWeather, reverseGeocode, buildIconUrl } from '@/api/weatherApi'
+import { fetchSunTimes } from '@/api/sunApi'
+import SunTimeline from '@/components/weather/SunTimeline.vue'
+import { resolveTimeOfDay } from '@/utils/sun'
 import { resolveErrorMessage, toDisplayTemp } from '@/utils/weather'
 import { useConfigStore } from '@/stores/configStore'
 import { useFavoriteStore } from '@/stores/favoriteStore'
@@ -12,6 +15,7 @@ const configStore = useConfigStore()
 const favoriteStore = useFavoriteStore()
 
 const weather = ref(null)
+const sun = ref(null)
 const placeName = ref('')
 const isLoading = ref(true)
 const errorMessage = ref('')
@@ -23,6 +27,8 @@ const coords = computed(() => {
 })
 
 const condition = computed(() => weather.value?.weather[0] ?? null)
+// 일출·일몰 기준으로 요약 카드 배경을 새벽/낮/노을/밤으로 바꾼다
+const timeOfDay = computed(() => resolveTimeOfDay(sun.value))
 
 const showTemp = (celsius) => toDisplayTemp(celsius, configStore.unit)
 
@@ -52,13 +58,16 @@ const load = async () => {
 
   try {
     const { lat, lon } = coords.value
-    const [data, place] = await Promise.all([
+    const [data, place, sunTimes] = await Promise.all([
       fetchCurrentWeather(lat, lon),
       reverseGeocode(lat, lon).catch(() => null),
+      // 일출·일몰은 부가 정보라 실패해도 화면을 막지 않는다
+      fetchSunTimes(lat, lon).catch(() => null),
     ])
 
     weather.value = data
     placeName.value = place?.name ?? data.name
+    sun.value = sunTimes
   } catch (error) {
     errorMessage.value = resolveErrorMessage(error)
   } finally {
@@ -97,7 +106,7 @@ onMounted(load)
       </header>
 
       <BaseDashboardCard>
-        <div class="summary">
+        <div class="summary" :class="timeOfDay">
           <img :src="buildIconUrl(condition.icon, '4x')" :alt="condition.description" width="140" height="140" />
           <div>
             <p class="temp">{{ showTemp(weather.main.temp) }}{{ configStore.unitSymbol }}</p>
@@ -108,6 +117,10 @@ onMounted(load)
             </p>
           </div>
         </div>
+      </BaseDashboardCard>
+
+      <BaseDashboardCard v-if="sun" title="🌅 일출과 일몰">
+        <SunTimeline :sun="sun" />
       </BaseDashboardCard>
 
       <BaseDashboardCard title="📊 상세 기상 관측">
@@ -226,6 +239,33 @@ onMounted(load)
   display: flex;
   align-items: center;
   gap: 1rem;
+  margin: -1.25rem;
+  padding: 1.25rem;
+  border-radius: 15px;
+}
+
+.summary.dawn {
+  background: linear-gradient(135deg, #1e3a5f 0%, #7c5295 60%, #f0a868 100%);
+  color: #fff;
+}
+
+.summary.day {
+  background: linear-gradient(135deg, #4a9fe8 0%, #8ecae6 60%, #ffd97d 100%);
+  color: #10243a;
+}
+
+.summary.dusk {
+  background: linear-gradient(135deg, #f0a868 0%, #e0685e 60%, #6b3f7a 100%);
+  color: #fff;
+}
+
+.summary.night {
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #334970 100%);
+  color: #fff;
+}
+
+.summary :is(.temp, .desc, .range) {
+  color: inherit;
 }
 
 .temp {
