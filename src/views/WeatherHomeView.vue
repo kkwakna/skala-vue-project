@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, watchEffect, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseDashboardCard from '@/components/common/BaseDashboardCard.vue'
 import SearchBar from '@/components/weather/SearchBar.vue'
@@ -9,9 +9,11 @@ import { toCityWeather, resolveErrorMessage, isSameSpot } from '@/utils/weather'
 import { DEFAULT_CITIES, KOREA_CITIES } from '@/constants/cities'
 import { matchesKoreanName } from '@/utils/hangul'
 import { useFavoriteStore } from '@/stores/favoriteStore'
+import { useConfigStore } from '@/stores/configStore'
 
 const router = useRouter()
 const favoriteStore = useFavoriteStore()
+const configStore = useConfigStore()
 
 const searchQuery = ref('')
 const remoteResults = ref([])
@@ -81,6 +83,28 @@ const loadDefaults = async () => {
     isLoading.value = false
   }
 }
+
+watch(selectedCity, (newCity) => {
+  if (newCity) {
+    console.log(`👀 [watch] ${newCity.name}이(가) 선택되었습니다. (${Math.round(newCity.temp)}℃)`)
+  }
+})
+
+watch(
+  () => configStore.unit,
+  (newUnit, oldUnit) => {
+    const label = (unit) => (unit === 'celsius' ? '섭씨' : '화씨')
+    console.log(`🌡️ [watch] 온도 단위 변경: ${label(oldUnit)} → ${label(newUnit)}`)
+  },
+)
+
+watchEffect(() => {
+  const keyword = searchQuery.value.trim()
+  if (!keyword) return
+
+  const source = localResults.value.length > 0 ? '전국 목록' : 'OpenWeatherMap'
+  console.log(`🔍 [watchEffect] 검색어 "${keyword}" — ${source}에서 조회`)
+})
 
 let searchTimer = null
 

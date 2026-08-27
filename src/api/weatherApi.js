@@ -44,13 +44,23 @@ export const geocodeCity = async (query, limit = 5) => {
     places = await requestGeocode(`${query}시`, limit)
   }
 
-  return places.map((place) => ({
-    id: `${place.lat},${place.lon}`,
-    name: place.local_names?.ko ?? place.name,
-    lat: place.lat,
-    lon: place.lon,
-    state: place.state ?? '',
-  }))
+  const seen = new Set()
+
+  return places
+    .filter((place) => {
+      // "서면" 처럼 같은 이름이 여러 건 잡히면 첫 건만 남긴다
+      const name = place.local_names?.ko ?? place.name
+      if (seen.has(name)) return false
+      seen.add(name)
+      return true
+    })
+    .map((place) => ({
+      id: `${place.lat},${place.lon}`,
+      name: place.local_names?.ko ?? place.name,
+      lat: place.lat,
+      lon: place.lon,
+      state: place.state ?? '',
+    }))
 }
 
 export const buildIconUrl = (iconCode, size = '2x') =>
