@@ -20,3 +20,7 @@ export const resolveErrorMessage = (error) => {
 
   return '날씨 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'
 }
+
+// 지오코딩 좌표는 기본 목록과 소수점 아래가 미세하게 다르다 (0.05도 ≈ 5km)
+export const isSameSpot = (a, b, tolerance = 0.05) =>
+  Math.abs(a.lat - b.lat) < tolerance && Math.abs(a.lon - b.lon) < tolerance

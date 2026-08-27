@@ -1,30 +1,39 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { fetchCurrentWeather, reverseGeocode, buildIconUrl } from '@/api/weatherApi'
-import { toCityWeather, resolveErrorMessage } from '@/utils/weather'
+import { ref, computed, watch, onMounted } from 'vue'
+import BaseDashboardCard from '@/components/common/BaseDashboardCard.vue'
+import SearchBar from '@/components/weather/SearchBar.vue'
+import WeatherCard from '@/components/weather/WeatherCard.vue'
+import { fetchCurrentWeather, geocodeCity } from '@/api/weatherApi'
+import { toCityWeather, resolveErrorMessage, isSameSpot } from '@/utils/weather'
+import { DEFAULT_CITIES } from '@/constants/cities'
 
-const DEFAULT_SPOT = { id: 'seoul', name: '서울', lat: 37.5665, lon: 126.978 }
+const searchQuery = ref('')
+const searchResults = ref([])
+const isSearching = ref(false)
 
-const city = ref(null)
-// onMounted 에서 곧바로 호출하므로 true 로 시작한다
+const cards = ref([])
 const isLoading = ref(true)
 const errorMessage = ref('')
+const selectedId = ref('')
 
-const iconUrl = computed(() => (city.value ? buildIconUrl(city.value.icon) : ''))
+const selectedCity = computed(() => cards.value.find((city) => city.id === selectedId.value))
+const statusMessage = computed(() =>
+  selectedCity.value
+    ? `${selectedCity.value.name}이(가) 선택되었습니다.`
+    : '카드를 클릭하거나 도시를 검색해 보세요.',
+)
 
-const load = async () => {
+const loadCity = async (city) => {
+  const data = await fetchCurrentWeather(city.lat, city.lon)
+  return toCityWeather(city, data)
+}
+
+const loadDefaults = async () => {
   isLoading.value = true
   errorMessage.value = ''
 
   try {
-    const { lat, lon } = DEFAULT_SPOT
-    const [data, place] = await Promise.all([
-      fetchCurrentWeather(lat, lon),
-      // 지명 조회가 실패해도 날씨는 보여줘야 하므로 여기서 삼킨다
-      reverseGeocode(lat, lon).catch(() => null),
-    ])
-
-    city.value = toCityWeather({ ...DEFAULT_SPOT, name: place?.name ?? DEFAULT_SPOT.name }, data)
+    cards.value = await Promise.all(DEFAULT_CITIES.map(loadCity))
   } catch (error) {
     errorMessage.value = resolveErrorMessage(error)
   } finally {
@@ -32,63 +41,116 @@ const load = async () => {
   }
 }
 
-onMounted(load)
+let searchTimer = null
+
+watch(searchQuery, (keyword) => {
+  clearTimeout(searchTimer)
+
+  const trimmed = keyword.trim()
+  if (!trimmed) {
+    searchResults.value = []
+    return
+  }
+
+  // 무료 플랜이 60 calls/min 이라 타이핑마다 호출하지 않는다
+  searchTimer = setTimeout(async () => {
+    isSearching.value = true
+
+    try {
+      searchResults.value = await geocodeCity(trimmed)
+    } catch {
+      searchResults.value = []
+    } finally {
+      isSearching.value = false
+    }
+  }, 400)
+})
+
+const addCity = async (place) => {
+  searchQuery.value = ''
+  searchResults.value = []
+
+  const existing = cards.value.find((city) => isSameSpot(city, place))
+  if (existing) {
+    selectedId.value = existing.id
+    return
+  }
+
+  try {
+    const card = await loadCity(place)
+    cards.value.unshift(card)
+    selectedId.value = card.id
+  } catch (error) {
+    errorMessage.value = resolveErrorMessage(error)
+  }
+}
+
+const selectCard = (city) => {
+  selectedId.value = city.id
+}
+
+const showDetail = (city) => {
+  window.alert(`${city.name}의 현재 날씨는 [${city.description}] 상태입니다.`)
+}
+
+onMounted(loadDefaults)
 </script>
 
 <template>
   <section class="weather-home">
-    <h1 class="title">🌤️ 날씨 대시보드</h1>
+    <h1 class="title">🌤️ 지역별 날씨 대시보드</h1>
 
-    <p v-if="isLoading" class="state">날씨 정보를 불러오는 중…</p>
+    <BaseDashboardCard title="🔍 도시 검색">
+      <SearchBar
+        :query="searchQuery"
+        :results="searchResults"
+        :is-searching="isSearching"
+        @update-query="searchQuery = $event"
+        @select-place="addCity"
+      />
+    </BaseDashboardCard>
 
-    <div v-else-if="errorMessage" class="state">
-      <p>{{ errorMessage }}</p>
-      <button type="button" class="retry" @click="load">다시 시도</button>
-    </div>
+    <BaseDashboardCard title="📋 지역별 날씨 현황">
+      <p v-if="isLoading" class="state">날씨 정보를 불러오는 중…</p>
 
-    <article v-else class="weather-card">
-      <h2 class="place">{{ city.name }}</h2>
-      <p class="desc">{{ city.description }}</p>
-
-      <div class="card-main">
-        <img class="icon" :src="iconUrl" :alt="city.description" width="100" height="100" />
-        <p class="temp">{{ Math.round(city.temp) }}<span>°C</span></p>
+      <div v-else-if="errorMessage" class="state">
+        <p>{{ errorMessage }}</p>
+        <button type="button" class="retry" @click="loadDefaults">다시 시도</button>
       </div>
 
-      <dl class="detail">
-        <div>
-          <dt>체감</dt>
-          <dd>{{ Math.round(city.feelsLike) }}°C</dd>
-        </div>
-        <div>
-          <dt>습도</dt>
-          <dd>{{ city.humidity }}%</dd>
-        </div>
-        <div>
-          <dt>풍속</dt>
-          <dd>{{ city.windSpeed }}m/s</dd>
-        </div>
-      </dl>
-    </article>
+      <div v-else class="card-grid">
+        <WeatherCard
+          v-for="city in cards"
+          :key="city.id"
+          :city="city"
+          :is-selected="city.id === selectedId"
+          @select-card="selectCard"
+          @click-detail="showDetail"
+        />
+      </div>
+    </BaseDashboardCard>
+
+    <p class="status">{{ statusMessage }}</p>
   </section>
 </template>
 
 <style scoped>
 .weather-home {
-  max-width: 480px;
+  max-width: 960px;
   margin: 0 auto;
   padding: 2rem 1rem;
+  display: grid;
+  gap: 1rem;
 }
 
 .title {
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--color-heading);
-  margin-bottom: 1.5rem;
 }
 
 .state {
-  padding: 3rem 1rem;
+  padding: 2rem 0;
   text-align: center;
 }
 
@@ -103,60 +165,16 @@ onMounted(load)
   cursor: pointer;
 }
 
-.weather-card {
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
-  padding: 1.5rem;
-  background: var(--color-background-soft);
-}
-
-.place {
-  font-size: 1.375rem;
-  font-weight: 600;
-  color: var(--color-heading);
-}
-
-.desc {
-  opacity: 0.75;
-}
-
-.card-main {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin: 0.5rem 0 1.25rem;
-}
-
-.temp {
-  font-size: 3.5rem;
-  font-weight: 300;
-  line-height: 1;
-  color: var(--color-heading);
-}
-
-.temp span {
-  font-size: 1.5rem;
-  vertical-align: super;
-}
-
-.detail {
+.card-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--color-border);
-  text-align: center;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 0.875rem;
 }
 
-.detail dt {
-  font-size: 0.8125rem;
-  opacity: 0.65;
-}
-
-.detail dd {
-  font-size: 1.0625rem;
-  font-weight: 600;
-  color: var(--color-heading);
+.status {
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  background: var(--color-background-mute);
+  font-size: 0.9375rem;
 }
 </style>

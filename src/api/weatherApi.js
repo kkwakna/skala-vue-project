@@ -27,5 +27,31 @@ export const reverseGeocode = async (lat, lon) => {
   }
 }
 
+const requestGeocode = async (query, limit) => {
+  const response = await owmClient.get('/geo/1.0/direct', {
+    params: { q: query, limit },
+  })
+
+  // limit 상한이 5라 국가 필터는 받은 뒤에 건다
+  return response.data.filter((place) => place.country === 'KR')
+}
+
+export const geocodeCity = async (query, limit = 5) => {
+  let places = await requestGeocode(query, limit)
+
+  // 한글 매칭이 들쭉날쭉해서 "강릉"은 0건인데 "강릉시"는 잡힌다
+  if (places.length === 0 && /[가-힣]$/.test(query) && !/[시군구]$/.test(query)) {
+    places = await requestGeocode(`${query}시`, limit)
+  }
+
+  return places.map((place) => ({
+    id: `${place.lat},${place.lon}`,
+    name: place.local_names?.ko ?? place.name,
+    lat: place.lat,
+    lon: place.lon,
+    state: place.state ?? '',
+  }))
+}
+
 export const buildIconUrl = (iconCode, size = '2x') =>
   `https://openweathermap.org/img/wn/${iconCode}@${size}.png`
