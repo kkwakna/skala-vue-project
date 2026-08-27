@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality:
+    name: 코드 품질 검사
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # package.json 의 engines 필드에 맞춘다
+          node-version: '22'
+          cache: 'npm'
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: ESLint 검사
+        run: npm run lint
+
+      # ESLint 설정이 eslint-config-prettier 로 포맷 규칙을 모두 끄고 Prettier 에 위임하므로,
+      # 포맷은 별도로 확인한다. 여기서 실패해도 Vercel 배포는 막지 않는다
+      - name: Prettier 포맷 확인
+        run: npx prettier --check src/
+
+      - name: 프로덕션 빌드
+        run: npm run build:production
