@@ -7,7 +7,8 @@ defineProps({
 
 const emit = defineEmits(['update-query', 'select-place'])
 
-// v-model 대신 :value + @input — 한글 조합 중에도 값이 반영된다
+// v-model 대신 :value + @input — 한글 조합 중에도 값이 반영된다.
+// el-input 은 조합(composition) 중 input 을 흘려보내지 않아 이 요구사항을 만족하지 못한다
 const onInput = (event) => emit('update-query', event.target.value)
 
 // "서면"처럼 이름이 겹치는 후보가 여러 개라 좌표로 구분한다

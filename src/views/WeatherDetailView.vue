@@ -90,12 +90,11 @@ onMounted(load)
   <section class="detail-view">
     <RouterLink to="/" class="back">← 대시보드로 돌아가기</RouterLink>
 
-    <p v-if="isLoading" class="state">날씨 정보를 불러오는 중…</p>
+    <el-skeleton v-if="isLoading" :rows="6" animated />
 
-    <div v-else-if="errorMessage" class="state">
-      <p>{{ errorMessage }}</p>
-      <button type="button" class="retry" @click="load">다시 시도</button>
-    </div>
+    <el-alert v-else-if="errorMessage" :title="errorMessage" type="error" :closable="false">
+      <el-button class="retry" size="small" @click="load">다시 시도</el-button>
+    </el-alert>
 
     <template v-else>
       <header class="head">
@@ -232,20 +231,8 @@ onMounted(load)
   opacity: 1;
 }
 
-.state {
-  padding: 3rem 0;
-  text-align: center;
-}
-
 .retry {
-  margin-top: 0.75rem;
-  padding: 0.5rem 1.25rem;
-  border: 1px solid var(--color-border-hover);
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+  margin-top: 0.5rem;
 }
 
 .summary {

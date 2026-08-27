@@ -75,7 +75,7 @@ const openDetail = () => {
         <div v-if="isLoading || message || picked" class="pick-panel">
           <button type="button" class="close-button" title="닫기" @click="clearPick">×</button>
 
-          <p v-if="isLoading" class="panel-state">불러오는 중…</p>
+          <el-skeleton v-if="isLoading" :rows="3" animated />
           <p v-else-if="message" class="panel-state">{{ message }}</p>
 
           <template v-else>
@@ -245,25 +245,9 @@ const openDetail = () => {
   margin-top: 0.75rem;
 }
 
-.actions button {
+.actions :deep(.el-button) {
   flex: 1;
-  padding: 0.375rem 0.5rem;
-  border: 1px solid var(--color-border-hover);
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-
-.actions button:hover {
-  background: var(--color-background-mute);
-}
-
-.favorite-button.on {
-  border-color: #eab308;
-  color: #a16207;
+  margin: 0;
 }
 
 .guide {

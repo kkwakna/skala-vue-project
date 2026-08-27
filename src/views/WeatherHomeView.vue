@@ -9,6 +9,8 @@ import { toCityWeather, resolveErrorMessage, isSameSpot, toDisplayTemp } from '@
 import { DEFAULT_CITIES, KOREA_CITIES } from '@/constants/cities'
 import { matchesKoreanName } from '@/utils/hangul'
 import { debugLog, infoLog, warnLog, errorLog } from '@/utils/logger'
+import { ElMessage } from 'element-plus'
+import 'element-plus/theme-chalk/el-message.css'
 import { useFavoriteStore } from '@/stores/favoriteStore'
 import { useConfigStore } from '@/stores/configStore'
 
@@ -160,9 +162,13 @@ const selectCard = (city) => {
   const temp = toDisplayTemp(city.temp, configStore.unit)
   const feelsLike = toDisplayTemp(city.feelsLike, configStore.unit)
 
-  window.alert(
-    `${city.name}\n현재 ${temp}${symbol} · ${city.description}\n체감 ${feelsLike}${symbol} · 습도 ${city.humidity}% · 풍속 ${city.windSpeed}m/s`,
-  )
+  // window.alert 은 화면을 멈춰 세운다. 카드를 연달아 볼 수 있도록 토스트로 띄운다
+  ElMessage({
+    message: `${city.name} · ${temp}${symbol} ${city.description} (체감 ${feelsLike}${symbol} · 습도 ${city.humidity}%)`,
+    type: 'info',
+    duration: 2500,
+    showClose: true,
+  })
 }
 
 const showDetail = (city) => {
@@ -187,19 +193,19 @@ onMounted(loadDefaults)
     </BaseDashboardCard>
 
     <BaseDashboardCard title="📋 지역별 날씨 현황">
-      <label class="favorite-filter">
-        <input v-model="showOnlyFavorites" type="checkbox" />
+      <el-checkbox v-model="showOnlyFavorites" class="favorite-filter">
         즐겨찾기만 보기 ({{ favoriteStore.favoriteCount }})
-      </label>
+      </el-checkbox>
 
-      <p v-if="isLoading" class="state">날씨 정보를 불러오는 중…</p>
-
-      <div v-else-if="errorMessage" class="state">
-        <p>{{ errorMessage }}</p>
-        <button type="button" class="retry" @click="loadDefaults">다시 시도</button>
+      <div v-if="isLoading" class="card-grid">
+        <el-skeleton v-for="n in 6" :key="n" class="skeleton" :rows="4" animated />
       </div>
 
-      <p v-else-if="visibleCards.length === 0" class="state">즐겨찾기한 지역이 없습니다.</p>
+      <el-alert v-else-if="errorMessage" :title="errorMessage" type="error" :closable="false">
+        <el-button class="retry" size="small" @click="loadDefaults">다시 시도</el-button>
+      </el-alert>
+
+      <el-empty v-else-if="visibleCards.length === 0" description="즐겨찾기한 지역이 없습니다" />
 
       <div v-else class="card-grid">
         <WeatherCard
@@ -232,29 +238,18 @@ onMounted(loadDefaults)
   color: var(--color-heading);
 }
 
-.state {
-  padding: 2rem 0;
-  text-align: center;
-}
-
 .retry {
-  margin-top: 0.75rem;
-  padding: 0.5rem 1.25rem;
-  border: 1px solid var(--color-border-hover);
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+  margin-top: 0.5rem;
 }
 
 .favorite-filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
   margin-bottom: 0.875rem;
-  font-size: 0.875rem;
-  cursor: pointer;
+}
+
+.skeleton {
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
 }
 
 .card-grid {

@@ -44,9 +44,7 @@ const displayFeelsLike = computed(() => toDisplayTemp(props.city.feelsLike, conf
         >
           {{ isFavorite ? '★' : '☆' }}
         </button>
-        <button type="button" class="detail-button" @click.stop="emit('click-detail', city)">
-          상세보기
-        </button>
+        <el-button size="small" round @click.stop="emit('click-detail', city)">상세보기</el-button>
       </div>
     </header>
 
@@ -58,12 +56,12 @@ const displayFeelsLike = computed(() => toDisplayTemp(props.city.feelsLike, conf
       </div>
     </div>
 
-    <p v-if="isHot" class="label label-hot">
+    <el-tag v-if="isHot" class="label" type="danger" effect="light" round>
       🔥 더움 ({{ displayThreshold }}{{ configStore.unitSymbol }} 이상)
-    </p>
-    <p v-else class="label label-cool">
+    </el-tag>
+    <el-tag v-else class="label" type="primary" effect="light" round>
       ❄️ 선선함 ({{ displayThreshold }}{{ configStore.unitSymbol }} 미만)
-    </p>
+    </el-tag>
 
     <dl class="detail">
       <div>
@@ -143,20 +141,6 @@ const displayFeelsLike = computed(() => toDisplayTemp(props.city.feelsLike, conf
   opacity: 1;
 }
 
-.detail-button {
-  padding: 0.25rem 0.625rem;
-  border: 1px solid var(--color-border-hover);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-
-.detail-button:hover {
-  background: var(--color-background-mute);
-}
-
 .card-body {
   display: flex;
   align-items: center;
@@ -181,21 +165,7 @@ const displayFeelsLike = computed(() => toDisplayTemp(props.city.feelsLike, conf
 }
 
 .label {
-  display: inline-block;
   margin-bottom: 0.75rem;
-  padding: 0.1875rem 0.625rem;
-  border-radius: 999px;
-  font-size: 0.8125rem;
-}
-
-.label-hot {
-  background: rgba(232, 93, 47, 0.14);
-  color: #c2410c;
-}
-
-.label-cool {
-  background: rgba(59, 130, 246, 0.14);
-  color: #1d4ed8;
 }
 
 .detail {
