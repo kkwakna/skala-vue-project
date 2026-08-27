@@ -1,11 +1,14 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import BaseDashboardCard from '@/components/common/BaseDashboardCard.vue'
 import SearchBar from '@/components/weather/SearchBar.vue'
 import WeatherCard from '@/components/weather/WeatherCard.vue'
 import { fetchCurrentWeather, geocodeCity } from '@/api/weatherApi'
 import { toCityWeather, resolveErrorMessage, isSameSpot } from '@/utils/weather'
 import { DEFAULT_CITIES } from '@/constants/cities'
+
+const router = useRouter()
 
 const searchQuery = ref('')
 const searchResults = ref([])
@@ -90,7 +93,7 @@ const selectCard = (city) => {
 }
 
 const showDetail = (city) => {
-  window.alert(`${city.name}의 현재 날씨는 [${city.description}] 상태입니다.`)
+  router.push(`/weather/${city.lat},${city.lon}`)
 }
 
 onMounted(loadDefaults)
