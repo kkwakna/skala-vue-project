@@ -3,7 +3,10 @@ import { appMode } from '@/utils/logger'
 
 const SOURCES = [
   { name: 'OpenWeatherMap - Current Weather', use: '선택한 좌표의 실시간 기상 관측' },
-  { name: 'OpenWeatherMap - Geocoding', use: '한글 도시명 ↔ 좌표 변환, 지도 클릭 지점의 지명 조회' },
+  {
+    name: 'OpenWeatherMap - Geocoding',
+    use: '한글 도시명 ↔ 좌표 변환, 지도 클릭 지점의 지명 조회',
+  },
   { name: 'Sunrise-Sunset', use: '지점별 일출 · 일몰 · 박명 시각' },
   { name: 'OpenStreetMap', use: '지도 타일' },
   { name: 'Leaflet', use: '지도 렌더링 및 클릭 이벤트' },

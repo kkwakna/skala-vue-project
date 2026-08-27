@@ -262,5 +262,4 @@ onMounted(loadDefaults)
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 0.875rem;
 }
-
 </style>

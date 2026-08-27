@@ -115,7 +115,12 @@ onMounted(load)
 
       <BaseDashboardCard>
         <div class="summary" :class="timeOfDay">
-          <img :src="buildIconUrl(condition.icon, '4x')" :alt="condition.description" width="140" height="140" />
+          <img
+            :src="buildIconUrl(condition.icon, '4x')"
+            :alt="condition.description"
+            width="140"
+            height="140"
+          />
           <div>
             <p class="temp">{{ showTemp(weather.main.temp) }}{{ configStore.unitSymbol }}</p>
             <p class="desc">{{ condition.description }}</p>

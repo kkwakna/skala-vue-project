@@ -125,7 +125,9 @@ const openDetail = () => {
         </div>
       </div>
 
-      <p class="guide">지도를 클릭하면 해당 지점의 날씨를 조회합니다. (대한민국 내륙·근해만 지원)</p>
+      <p class="guide">
+        지도를 클릭하면 해당 지점의 날씨를 조회합니다. (대한민국 내륙·근해만 지원)
+      </p>
     </BaseDashboardCard>
   </section>
 </template>

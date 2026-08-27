@@ -25,7 +25,11 @@ const displayFeelsLike = computed(() => toDisplayTemp(props.city.feelsLike, conf
 </script>
 
 <template>
-  <article class="weather-card" :class="{ selected: isSelected }" @click="emit('select-card', city)">
+  <article
+    class="weather-card"
+    :class="{ selected: isSelected }"
+    @click="emit('select-card', city)"
+  >
     <header class="card-head">
       <h3 class="place">{{ city.name }}</h3>
 
