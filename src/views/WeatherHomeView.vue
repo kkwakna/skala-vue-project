@@ -166,7 +166,7 @@ onMounted(loadDefaults)
 
 <template>
   <section class="weather-home">
-    <h1 class="title">🌤️ 지역별 날씨 대시보드</h1>
+    <h1 class="title">🌤️ 대시보드</h1>
 
     <BaseDashboardCard title="🔍 도시 검색">
       <SearchBar

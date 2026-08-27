@@ -5,7 +5,7 @@ import UnitToggler from '@/components/weather/UnitToggler.vue'
 
 <template>
   <header class="app-header">
-    <RouterLink to="/" class="brand">🌤️ Korea Weather</RouterLink>
+    <RouterLink to="/" class="brand"><h1 class="title">🌞 지역별 날씨 조회</h1></RouterLink>
 
     <nav class="nav">
       <RouterLink to="/">대시보드</RouterLink>
@@ -34,6 +34,11 @@ import UnitToggler from '@/components/weather/UnitToggler.vue'
 .brand {
   font-weight: 700;
   color: var(--color-heading);
+}
+
+.title {
+  font-size: 1.25rem;
+  font-weight: 700;
 }
 
 .nav {
