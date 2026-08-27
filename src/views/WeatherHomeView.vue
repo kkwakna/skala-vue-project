@@ -5,7 +5,7 @@ import BaseDashboardCard from '@/components/common/BaseDashboardCard.vue'
 import SearchBar from '@/components/weather/SearchBar.vue'
 import WeatherCard from '@/components/weather/WeatherCard.vue'
 import { fetchCurrentWeather, geocodeCity } from '@/api/weatherApi'
-import { toCityWeather, resolveErrorMessage, isSameSpot } from '@/utils/weather'
+import { toCityWeather, resolveErrorMessage, isSameSpot, toDisplayTemp } from '@/utils/weather'
 import { DEFAULT_CITIES, KOREA_CITIES } from '@/constants/cities'
 import { matchesKoreanName } from '@/utils/hangul'
 import { useFavoriteStore } from '@/stores/favoriteStore'
@@ -51,12 +51,6 @@ const visibleCards = computed(() => {
 })
 
 const selectedCity = computed(() => cards.value.find((city) => city.id === selectedId.value))
-const statusMessage = computed(() =>
-  selectedCity.value
-    ? `${selectedCity.value.name}이(가) 선택되었습니다.`
-    : '카드를 클릭하거나 도시를 검색해 보세요.',
-)
-
 const loadCity = async (city) => {
   const data = await fetchCurrentWeather(city.lat, city.lon)
   return toCityWeather(city, data)
@@ -155,6 +149,14 @@ const addCity = async (place) => {
 
 const selectCard = (city) => {
   selectedId.value = city.id
+
+  const symbol = configStore.unitSymbol
+  const temp = toDisplayTemp(city.temp, configStore.unit)
+  const feelsLike = toDisplayTemp(city.feelsLike, configStore.unit)
+
+  window.alert(
+    `${city.name}\n현재 ${temp}${symbol} · ${city.description}\n체감 ${feelsLike}${symbol} · 습도 ${city.humidity}% · 풍속 ${city.windSpeed}m/s`,
+  )
 }
 
 const showDetail = (city) => {
@@ -206,8 +208,6 @@ onMounted(loadDefaults)
         />
       </div>
     </BaseDashboardCard>
-
-    <p class="status">{{ statusMessage }}</p>
   </section>
 </template>
 
@@ -257,10 +257,4 @@ onMounted(loadDefaults)
   gap: 0.875rem;
 }
 
-.status {
-  padding: 0.75rem 1rem;
-  border-radius: 10px;
-  background: var(--color-background-mute);
-  font-size: 0.9375rem;
-}
 </style>
