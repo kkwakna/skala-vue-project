@@ -8,6 +8,7 @@ import { RouterLink, RouterView } from 'vue-router'
 
     <nav class="nav">
       <RouterLink to="/">대시보드</RouterLink>
+      <RouterLink to="/map">지도에서 선택</RouterLink>
       <RouterLink to="/about">소개</RouterLink>
     </nav>
   </header>

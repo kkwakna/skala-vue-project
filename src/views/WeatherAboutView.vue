@@ -1,7 +1,9 @@
 <script setup>
 const SOURCES = [
   { name: 'OpenWeatherMap - Current Weather', use: '선택한 좌표의 실시간 기상 관측' },
-  { name: 'OpenWeatherMap - Geocoding', use: '한글 도시명 ↔ 좌표 변환, 좌표의 지명 조회' },
+  { name: 'OpenWeatherMap - Geocoding', use: '한글 도시명 ↔ 좌표 변환, 지도 클릭 지점의 지명 조회' },
+  { name: 'OpenStreetMap', use: '지도 타일' },
+  { name: 'Leaflet', use: '지도 렌더링 및 클릭 이벤트' },
 ]
 </script>
 
@@ -10,14 +12,15 @@ const SOURCES = [
     <h1 class="title">📖 서비스 소개</h1>
 
     <p class="lead">
-      국내 주요 도시의 실시간 날씨를 보여주고, 한글 도시명으로 원하는 지역을 찾아
-      상세 기상 관측까지 확인할 수 있는 대시보드입니다.
+      지도에서 국내 어느 지점이든 클릭하면 그 좌표의 실시간 날씨를 보여주는 대시보드입니다.
+      행정구역으로 등록되지 않은 산·바다 근처도 위도·경도만 있으면 조회할 수 있습니다.
     </p>
 
     <h2 class="section-title">주요 기능</h2>
     <ul class="feature-list">
       <li>주요 도시 실시간 날씨 카드 대시보드</li>
       <li>한글 도시명 검색 — 동명의 해외 지역은 걸러내고 국내 후보만 표시</li>
+      <li>지도 클릭으로 임의 좌표 날씨 조회 — 대한민국 영역만 지원</li>
       <li>지점별 상세 기상 관측 (체감온도 · 기압 · 구름량 · 가시거리 · 일출일몰)</li>
     </ul>
 

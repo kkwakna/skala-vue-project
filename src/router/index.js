@@ -9,6 +9,11 @@ const router = createRouter({
       component: () => import('../views/WeatherHomeView.vue'),
     },
     {
+      path: '/map',
+      name: 'map',
+      component: () => import('../views/WeatherMapView.vue'),
+    },
+    {
       // cityId 에는 "위도,경도" 가 들어간다
       path: '/weather/:cityId',
       name: 'weather-detail',
