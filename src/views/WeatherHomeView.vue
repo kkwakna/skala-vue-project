@@ -8,7 +8,7 @@ import { fetchCurrentWeather, geocodeCity } from '@/api/weatherApi'
 import { toCityWeather, resolveErrorMessage, isSameSpot, toDisplayTemp } from '@/utils/weather'
 import { DEFAULT_CITIES, KOREA_CITIES } from '@/constants/cities'
 import { matchesKoreanName } from '@/utils/hangul'
-import { debugLog } from '@/utils/logger'
+import { debugLog, infoLog, warnLog, errorLog } from '@/utils/logger'
 import { useFavoriteStore } from '@/stores/favoriteStore'
 import { useConfigStore } from '@/stores/configStore'
 
@@ -74,6 +74,7 @@ const loadDefaults = async () => {
     cards.value = await Promise.all(targets.map(loadCity))
   } catch (error) {
     errorMessage.value = resolveErrorMessage(error)
+    errorLog('[대시보드] 날씨 조회 실패', error)
   } finally {
     isLoading.value = false
   }
@@ -119,10 +120,13 @@ watch(searchQuery, (keyword) => {
   searchTimer = setTimeout(async () => {
     isSearching.value = true
 
+    infoLog(`🌐 [검색] 전국 목록에 없는 검색어 — OpenWeatherMap 으로 조회합니다 ("${trimmed}")`)
+
     try {
       remoteResults.value = await geocodeCity(trimmed)
-    } catch {
+    } catch (error) {
       remoteResults.value = []
+      warnLog('[검색] 지오코딩 실패 — 결과 없음으로 처리합니다', error.message)
     } finally {
       isSearching.value = false
     }
@@ -145,6 +149,7 @@ const addCity = async (place) => {
     selectedId.value = card.id
   } catch (error) {
     errorMessage.value = resolveErrorMessage(error)
+    errorLog('[대시보드] 도시 추가 실패', error)
   }
 }
 

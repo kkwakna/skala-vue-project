@@ -7,6 +7,7 @@ import { fetchCurrentWeather, reverseGeocode, buildIconUrl } from '@/api/weather
 import { toCityWeather, resolveErrorMessage, toDisplayTemp } from '@/utils/weather'
 import { useConfigStore } from '@/stores/configStore'
 import { useFavoriteStore } from '@/stores/favoriteStore'
+import { infoLog, errorLog } from '@/utils/logger'
 
 const router = useRouter()
 const configStore = useConfigStore()
@@ -32,6 +33,7 @@ const pickLocation = async ({ lat, lon }) => {
     // 사각형 범위 안에도 북한(KP)·대마도(JP)가 들어오므로 국가 코드로 한 번 더 거른다
     if (place.country !== 'KR') {
       message.value = `대한민국 밖(${place.name})은 조회할 수 없습니다.`
+      infoLog(`🗺️ [지도] 국외 지점 선택 — ${place.country} ${place.name}`)
       return
     }
 
@@ -39,6 +41,7 @@ const pickLocation = async ({ lat, lon }) => {
     picked.value = toCityWeather(place, data)
   } catch (error) {
     message.value = resolveErrorMessage(error)
+    errorLog('[지도] 선택 지점 조회 실패', error)
   } finally {
     isLoading.value = false
   }

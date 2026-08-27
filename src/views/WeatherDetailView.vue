@@ -6,6 +6,7 @@ import { fetchCurrentWeather, reverseGeocode, buildIconUrl } from '@/api/weather
 import { fetchSunTimes } from '@/api/sunApi'
 import SunTimeline from '@/components/weather/SunTimeline.vue'
 import { resolveTimeOfDay } from '@/utils/sun'
+import { warnLog, errorLog } from '@/utils/logger'
 import { resolveErrorMessage, toDisplayTemp } from '@/utils/weather'
 import { useConfigStore } from '@/stores/configStore'
 import { useFavoriteStore } from '@/stores/favoriteStore'
@@ -60,9 +61,15 @@ const load = async () => {
     const { lat, lon } = coords.value
     const [data, place, sunTimes] = await Promise.all([
       fetchCurrentWeather(lat, lon),
-      reverseGeocode(lat, lon).catch(() => null),
+      reverseGeocode(lat, lon).catch((error) => {
+        warnLog('[상세] 지명 조회 실패 — 영문명으로 대체합니다', error.message)
+        return null
+      }),
       // 일출·일몰은 부가 정보라 실패해도 화면을 막지 않는다
-      fetchSunTimes(lat, lon).catch(() => null),
+      fetchSunTimes(lat, lon).catch((error) => {
+        warnLog('[상세] 일출·일몰 조회 실패 — 해당 카드를 숨깁니다', error.message)
+        return null
+      }),
     ])
 
     weather.value = data
@@ -70,6 +77,7 @@ const load = async () => {
     sun.value = sunTimes
   } catch (error) {
     errorMessage.value = resolveErrorMessage(error)
+    errorLog('[상세] 날씨 조회 실패', error)
   } finally {
     isLoading.value = false
   }
