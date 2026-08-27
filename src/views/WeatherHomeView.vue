@@ -7,8 +7,10 @@ import WeatherCard from '@/components/weather/WeatherCard.vue'
 import { fetchCurrentWeather, geocodeCity } from '@/api/weatherApi'
 import { toCityWeather, resolveErrorMessage, isSameSpot } from '@/utils/weather'
 import { DEFAULT_CITIES } from '@/constants/cities'
+import { useFavoriteStore } from '@/stores/favoriteStore'
 
 const router = useRouter()
+const favoriteStore = useFavoriteStore()
 
 const searchQuery = ref('')
 const searchResults = ref([])
@@ -18,6 +20,19 @@ const cards = ref([])
 const isLoading = ref(true)
 const errorMessage = ref('')
 const selectedId = ref('')
+
+const showOnlyFavorites = ref(false)
+
+// 즐겨찾기를 위로 끌어올린다
+const visibleCards = computed(() => {
+  const list = showOnlyFavorites.value
+    ? cards.value.filter((city) => favoriteStore.isFavorite(city.id))
+    : cards.value
+
+  return [...list].sort(
+    (a, b) => Number(favoriteStore.isFavorite(b.id)) - Number(favoriteStore.isFavorite(a.id)),
+  )
+})
 
 const selectedCity = computed(() => cards.value.find((city) => city.id === selectedId.value))
 const statusMessage = computed(() =>
@@ -36,7 +51,16 @@ const loadDefaults = async () => {
   errorMessage.value = ''
 
   try {
-    cards.value = await Promise.all(DEFAULT_CITIES.map(loadCity))
+    // 저장해둔 즐겨찾기를 먼저 싣고, 좌표가 겹치는 기본 도시는 건너뛴다
+    const targets = [...favoriteStore.favorites]
+
+    DEFAULT_CITIES.forEach((city) => {
+      if (!targets.some((target) => isSameSpot(target, city))) {
+        targets.push(city)
+      }
+    })
+
+    cards.value = await Promise.all(targets.map(loadCity))
   } catch (error) {
     errorMessage.value = resolveErrorMessage(error)
   } finally {
@@ -114,6 +138,11 @@ onMounted(loadDefaults)
     </BaseDashboardCard>
 
     <BaseDashboardCard title="📋 지역별 날씨 현황">
+      <label class="favorite-filter">
+        <input v-model="showOnlyFavorites" type="checkbox" />
+        즐겨찾기만 보기 ({{ favoriteStore.favoriteCount }})
+      </label>
+
       <p v-if="isLoading" class="state">날씨 정보를 불러오는 중…</p>
 
       <div v-else-if="errorMessage" class="state">
@@ -121,14 +150,18 @@ onMounted(loadDefaults)
         <button type="button" class="retry" @click="loadDefaults">다시 시도</button>
       </div>
 
+      <p v-else-if="visibleCards.length === 0" class="state">즐겨찾기한 지역이 없습니다.</p>
+
       <div v-else class="card-grid">
         <WeatherCard
-          v-for="city in cards"
+          v-for="city in visibleCards"
           :key="city.id"
           :city="city"
           :is-selected="city.id === selectedId"
+          :is-favorite="favoriteStore.isFavorite(city.id)"
           @select-card="selectCard"
           @click-detail="showDetail"
+          @toggle-favorite="favoriteStore.toggleFavorite"
         />
       </div>
     </BaseDashboardCard>
@@ -165,6 +198,15 @@ onMounted(loadDefaults)
   background: transparent;
   color: inherit;
   font: inherit;
+  cursor: pointer;
+}
+
+.favorite-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.875rem;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 

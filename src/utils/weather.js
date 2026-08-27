@@ -24,3 +24,7 @@ export const resolveErrorMessage = (error) => {
 // 지오코딩 좌표는 기본 목록과 소수점 아래가 미세하게 다르다 (0.05도 ≈ 5km)
 export const isSameSpot = (a, b, tolerance = 0.05) =>
   Math.abs(a.lat - b.lat) < tolerance && Math.abs(a.lon - b.lon) < tolerance
+
+// 원본 데이터는 섭씨 숫자이므로 표시 직전에만 변환한다
+export const toDisplayTemp = (celsius, unit) =>
+  unit === 'fahrenheit' ? Math.round((celsius * 9) / 5 + 32) : Math.round(celsius)

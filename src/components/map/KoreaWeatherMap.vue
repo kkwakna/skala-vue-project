@@ -15,6 +15,7 @@ const mapEl = ref(null)
 
 let map = null
 let marker = null
+let resizeObserver = null
 
 // 기본 마커는 번들러에서 아이콘 경로가 깨지므로 원형 마커를 쓴다
 const moveMarker = (latlng) => {
@@ -48,11 +49,21 @@ onMounted(() => {
 
   map.on('click', (event) => {
     moveMarker(event.latlng)
-    emit('pick-location', { lat: event.latlng.lat, lon: event.latlng.lng })
+    // 소수점 4자리면 약 11m 정확도다. 좌표가 그대로 식별자와 URL 로 쓰이므로 여기서 자른다
+    emit('pick-location', {
+      lat: Number(event.latlng.lat.toFixed(4)),
+      lon: Number(event.latlng.lng.toFixed(4)),
+    })
   })
+
+  // 컨테이너 크기가 바뀌면 Leaflet 이 스스로 다시 그리지 않아 타일이 빈 채로 남는다
+  resizeObserver = new ResizeObserver(() => map?.invalidateSize())
+  resizeObserver.observe(mapEl.value)
 })
 
 onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  resizeObserver = null
   map?.remove()
   map = null
 })

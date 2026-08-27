@@ -1,5 +1,6 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
+import UnitToggler from '@/components/weather/UnitToggler.vue'
 </script>
 
 <template>
@@ -10,6 +11,7 @@ import { RouterLink, RouterView } from 'vue-router'
       <RouterLink to="/">대시보드</RouterLink>
       <RouterLink to="/map">지도에서 선택</RouterLink>
       <RouterLink to="/about">소개</RouterLink>
+      <UnitToggler />
     </nav>
   </header>
 

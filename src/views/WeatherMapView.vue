@@ -1,12 +1,16 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseDashboardCard from '@/components/common/BaseDashboardCard.vue'
 import KoreaWeatherMap from '@/components/map/KoreaWeatherMap.vue'
 import { fetchCurrentWeather, reverseGeocode, buildIconUrl } from '@/api/weatherApi'
-import { toCityWeather, resolveErrorMessage } from '@/utils/weather'
+import { toCityWeather, resolveErrorMessage, toDisplayTemp } from '@/utils/weather'
+import { useConfigStore } from '@/stores/configStore'
+import { useFavoriteStore } from '@/stores/favoriteStore'
 
 const router = useRouter()
+const configStore = useConfigStore()
+const favoriteStore = useFavoriteStore()
 
 const picked = ref(null)
 const isLoading = ref(false)
@@ -40,6 +44,13 @@ const pickLocation = async ({ lat, lon }) => {
   }
 }
 
+const displayTemp = computed(() =>
+  picked.value ? toDisplayTemp(picked.value.temp, configStore.unit) : 0,
+)
+const displayFeelsLike = computed(() =>
+  picked.value ? toDisplayTemp(picked.value.feelsLike, configStore.unit) : 0,
+)
+
 const openDetail = () => {
   router.push(`/weather/${picked.value.lat},${picked.value.lon}`)
 }
@@ -67,7 +78,7 @@ const openDetail = () => {
         <div class="picked-body">
           <img :src="buildIconUrl(picked.icon)" :alt="picked.description" width="80" height="80" />
           <div>
-            <p class="temp">{{ Math.round(picked.temp) }}°C</p>
+            <p class="temp">{{ displayTemp }}{{ configStore.unitSymbol }}</p>
             <p class="desc">{{ picked.description }}</p>
           </div>
         </div>
@@ -75,7 +86,7 @@ const openDetail = () => {
         <dl class="detail">
           <div>
             <dt>체감</dt>
-            <dd>{{ Math.round(picked.feelsLike) }}°C</dd>
+            <dd>{{ displayFeelsLike }}{{ configStore.unitSymbol }}</dd>
           </div>
           <div>
             <dt>습도</dt>
@@ -87,7 +98,17 @@ const openDetail = () => {
           </div>
         </dl>
 
-        <button type="button" class="detail-button" @click="openDetail">상세보기</button>
+        <div class="actions">
+          <button
+            type="button"
+            class="favorite-button"
+            :class="{ on: favoriteStore.isFavorite(picked.id) }"
+            @click="favoriteStore.toggleFavorite(picked)"
+          >
+            {{ favoriteStore.isFavorite(picked.id) ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기 추가' }}
+          </button>
+          <button type="button" class="detail-button" @click="openDetail">상세보기</button>
+        </div>
       </div>
 
       <p v-else class="state">아직 선택한 지점이 없습니다.</p>
@@ -177,8 +198,28 @@ const openDetail = () => {
   color: var(--color-heading);
 }
 
-.detail-button {
+.actions {
+  display: flex;
+  gap: 0.5rem;
   margin-top: 1rem;
+}
+
+.favorite-button {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--color-border-hover);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.favorite-button.on {
+  border-color: #eab308;
+  color: #a16207;
+}
+
+.detail-button {
   padding: 0.5rem 1.25rem;
   border: 1px solid var(--color-border-hover);
   border-radius: 8px;

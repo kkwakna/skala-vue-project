@@ -3,9 +3,13 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import BaseDashboardCard from '@/components/common/BaseDashboardCard.vue'
 import { fetchCurrentWeather, reverseGeocode, buildIconUrl } from '@/api/weatherApi'
-import { resolveErrorMessage } from '@/utils/weather'
+import { resolveErrorMessage, toDisplayTemp } from '@/utils/weather'
+import { useConfigStore } from '@/stores/configStore'
+import { useFavoriteStore } from '@/stores/favoriteStore'
 
 const route = useRoute()
+const configStore = useConfigStore()
+const favoriteStore = useFavoriteStore()
 
 const weather = ref(null)
 const placeName = ref('')
@@ -19,6 +23,15 @@ const coords = computed(() => {
 })
 
 const condition = computed(() => weather.value?.weather[0] ?? null)
+
+const showTemp = (celsius) => toDisplayTemp(celsius, configStore.unit)
+
+// 즐겨찾기 저장 형태를 카드/지도와 맞춘다
+const favoriteEntry = computed(() =>
+  coords.value
+    ? { id: `${coords.value.lat},${coords.value.lon}`, name: placeName.value, ...coords.value }
+    : null,
+)
 
 const sunTime = (unixSeconds) =>
   new Date(unixSeconds * 1000).toLocaleTimeString('ko-KR', {
@@ -71,17 +84,27 @@ onMounted(load)
       <header class="head">
         <h1 class="place">{{ placeName }}</h1>
         <p class="coord">{{ coords.lat.toFixed(4) }}, {{ coords.lon.toFixed(4) }}</p>
+
+        <button
+          type="button"
+          class="favorite-button"
+          :class="{ on: favoriteStore.isFavorite(favoriteEntry.id) }"
+          :title="favoriteStore.isFavorite(favoriteEntry.id) ? '즐겨찾기 해제' : '즐겨찾기 추가'"
+          @click="favoriteStore.toggleFavorite(favoriteEntry)"
+        >
+          {{ favoriteStore.isFavorite(favoriteEntry.id) ? '★' : '☆' }}
+        </button>
       </header>
 
       <BaseDashboardCard>
         <div class="summary">
           <img :src="buildIconUrl(condition.icon, '4x')" :alt="condition.description" width="140" height="140" />
           <div>
-            <p class="temp">{{ Math.round(weather.main.temp) }}°C</p>
+            <p class="temp">{{ showTemp(weather.main.temp) }}{{ configStore.unitSymbol }}</p>
             <p class="desc">{{ condition.description }}</p>
             <p class="range">
-              최저 {{ Math.round(weather.main.temp_min) }}° / 최고
-              {{ Math.round(weather.main.temp_max) }}°
+              최저 {{ showTemp(weather.main.temp_min) }}° / 최고
+              {{ showTemp(weather.main.temp_max) }}°
             </p>
           </div>
         </div>
@@ -91,7 +114,7 @@ onMounted(load)
         <dl class="metrics">
           <div>
             <dt>체감온도</dt>
-            <dd>{{ Math.round(weather.main.feels_like) }}°C</dd>
+            <dd>{{ showTemp(weather.main.feels_like) }}{{ configStore.unitSymbol }}</dd>
           </div>
           <div>
             <dt>습도</dt>
@@ -160,6 +183,27 @@ onMounted(load)
 .coord {
   font-size: 0.8125rem;
   opacity: 0.6;
+}
+
+.favorite-button {
+  margin-left: auto;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.375rem;
+  line-height: 1;
+  opacity: 0.45;
+  cursor: pointer;
+}
+
+.favorite-button:hover {
+  opacity: 0.8;
+}
+
+.favorite-button.on {
+  color: #eab308;
+  opacity: 1;
 }
 
 .state {

@@ -1,43 +1,70 @@
 <script setup>
 import { computed } from 'vue'
 import { buildIconUrl } from '@/api/weatherApi'
+import { toDisplayTemp } from '@/utils/weather'
+import { useConfigStore } from '@/stores/configStore'
 
 const props = defineProps({
   city: { type: Object, required: true },
   isSelected: { type: Boolean, default: false },
+  isFavorite: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['select-card', 'click-detail'])
+const emit = defineEmits(['select-card', 'click-detail', 'toggle-favorite'])
+
+const HOT_THRESHOLD = 25
+
+const configStore = useConfigStore()
 
 const iconUrl = computed(() => buildIconUrl(props.city.icon))
-const isHot = computed(() => props.city.temp >= 25)
+// 판정은 원본 섭씨로 하고, 라벨에 적히는 기준값만 현재 단위로 바꾼다
+const isHot = computed(() => props.city.temp >= HOT_THRESHOLD)
+const displayThreshold = computed(() => toDisplayTemp(HOT_THRESHOLD, configStore.unit))
+const displayTemp = computed(() => toDisplayTemp(props.city.temp, configStore.unit))
+const displayFeelsLike = computed(() => toDisplayTemp(props.city.feelsLike, configStore.unit))
 </script>
 
 <template>
   <article class="weather-card" :class="{ selected: isSelected }" @click="emit('select-card', city)">
     <header class="card-head">
       <h3 class="place">{{ city.name }}</h3>
-      <!-- .stop 없으면 카드의 select-card 까지 같이 터진다 -->
-      <button type="button" class="detail-button" @click.stop="emit('click-detail', city)">
-        상세보기
-      </button>
+
+      <div class="head-actions">
+        <!-- .stop 없으면 카드의 select-card 까지 같이 터진다 -->
+        <button
+          type="button"
+          class="favorite-button"
+          :class="{ on: isFavorite }"
+          :title="isFavorite ? '즐겨찾기 해제' : '즐겨찾기 추가'"
+          @click.stop="emit('toggle-favorite', city)"
+        >
+          {{ isFavorite ? '★' : '☆' }}
+        </button>
+        <button type="button" class="detail-button" @click.stop="emit('click-detail', city)">
+          상세보기
+        </button>
+      </div>
     </header>
 
     <div class="card-body">
       <img class="icon" :src="iconUrl" :alt="city.description" width="60" height="60" />
       <div class="summary">
-        <p class="temp">{{ Math.round(city.temp) }}°C</p>
+        <p class="temp">{{ displayTemp }}{{ configStore.unitSymbol }}</p>
         <p class="desc">{{ city.description }}</p>
       </div>
     </div>
 
-    <p v-if="isHot" class="label label-hot">🔥 더움 (25도 이상)</p>
-    <p v-else class="label label-cool">❄️ 선선함 (25도 미만)</p>
+    <p v-if="isHot" class="label label-hot">
+      🔥 더움 ({{ displayThreshold }}{{ configStore.unitSymbol }} 이상)
+    </p>
+    <p v-else class="label label-cool">
+      ❄️ 선선함 ({{ displayThreshold }}{{ configStore.unitSymbol }} 미만)
+    </p>
 
     <dl class="detail">
       <div>
         <dt>체감</dt>
-        <dd>{{ Math.round(city.feelsLike) }}°C</dd>
+        <dd>{{ displayFeelsLike }}{{ configStore.unitSymbol }}</dd>
       </div>
       <div>
         <dt>습도</dt>
@@ -84,6 +111,32 @@ const isHot = computed(() => props.city.temp >= 25)
   font-size: 1.125rem;
   font-weight: 600;
   color: var(--color-heading);
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.favorite-button {
+  padding: 0.125rem 0.25rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.125rem;
+  line-height: 1;
+  opacity: 0.45;
+  cursor: pointer;
+}
+
+.favorite-button:hover {
+  opacity: 0.8;
+}
+
+.favorite-button.on {
+  color: #eab308;
+  opacity: 1;
 }
 
 .detail-button {
