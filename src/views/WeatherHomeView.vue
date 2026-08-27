@@ -6,14 +6,15 @@ import SearchBar from '@/components/weather/SearchBar.vue'
 import WeatherCard from '@/components/weather/WeatherCard.vue'
 import { fetchCurrentWeather, geocodeCity } from '@/api/weatherApi'
 import { toCityWeather, resolveErrorMessage, isSameSpot } from '@/utils/weather'
-import { DEFAULT_CITIES } from '@/constants/cities'
+import { DEFAULT_CITIES, KOREA_CITIES } from '@/constants/cities'
+import { matchesKoreanName } from '@/utils/hangul'
 import { useFavoriteStore } from '@/stores/favoriteStore'
 
 const router = useRouter()
 const favoriteStore = useFavoriteStore()
 
 const searchQuery = ref('')
-const searchResults = ref([])
+const remoteResults = ref([])
 const isSearching = ref(false)
 
 const cards = ref([])
@@ -22,6 +23,19 @@ const errorMessage = ref('')
 const selectedId = ref('')
 
 const showOnlyFavorites = ref(false)
+
+// OWM 지오코딩은 접두어 검색이 안 된다 ("수" 로는 수원이 안 잡힌다).
+// 그래서 전국 시·군 목록에서 먼저 맞춰보고, 없을 때만 API 로 넘어간다
+const localResults = computed(() => {
+  const keyword = searchQuery.value.trim()
+  if (!keyword) return []
+
+  return KOREA_CITIES.filter((city) => matchesKoreanName(city.name, keyword)).slice(0, 8)
+})
+
+const searchResults = computed(() =>
+  localResults.value.length > 0 ? localResults.value : remoteResults.value,
+)
 
 // 즐겨찾기를 위로 끌어올린다
 const visibleCards = computed(() => {
@@ -74,8 +88,11 @@ watch(searchQuery, (keyword) => {
   clearTimeout(searchTimer)
 
   const trimmed = keyword.trim()
-  if (!trimmed) {
-    searchResults.value = []
+  remoteResults.value = []
+
+  // 로컬에서 찾았으면 API 를 부를 이유가 없다
+  if (!trimmed || localResults.value.length > 0) {
+    isSearching.value = false
     return
   }
 
@@ -84,9 +101,9 @@ watch(searchQuery, (keyword) => {
     isSearching.value = true
 
     try {
-      searchResults.value = await geocodeCity(trimmed)
+      remoteResults.value = await geocodeCity(trimmed)
     } catch {
-      searchResults.value = []
+      remoteResults.value = []
     } finally {
       isSearching.value = false
     }
@@ -95,7 +112,7 @@ watch(searchQuery, (keyword) => {
 
 const addCity = async (place) => {
   searchQuery.value = ''
-  searchResults.value = []
+  remoteResults.value = []
 
   const existing = cards.value.find((city) => isSameSpot(city, place))
   if (existing) {
